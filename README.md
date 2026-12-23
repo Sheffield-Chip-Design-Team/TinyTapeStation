@@ -88,3 +88,7 @@ supersedes Sheffield-TTX's.
 ## License
 
 [Apache-2.0](LICENSE).
+
+---
+
+Part of **[SHaRC](https://sheffield-chip-design-team.github.io/SHaRC/)**, the University of Sheffield's student-led chip design group.
