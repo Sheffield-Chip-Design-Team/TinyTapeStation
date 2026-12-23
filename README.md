@@ -17,6 +17,31 @@ output. It runs at 25 MHz in 2x2 tiles of the Tiny Tapeout SKY130 shuttle (`ttsk
   flow, the pinout.
 - **Datasheet:** [docs/info.md](docs/info.md) (used by Tiny Tapeout).
 
+## Layout
+
+The layout submitted to Tiny Tapeout ([`tinytapeout-sky-25b`](https://github.com/TinyTapeout/tinytapeout-sky-25b/tree/main/projects/tt_um_enjimneering_tts_top), built from commit `9d11d45`), 334.88 × 225.76 µm (2x2 tiles) in SKY130:
+
+<p align="center"><img src="docs/layout/all_layers.png" width="640" alt="Full layout, all metal layers"></p>
+
+Cells dark grey, Metal1 light grey, Metal2 orange, Metal3 red, Metal4 purple, vias white.
+
+| Cells and Metal1 | Metal2 | Metal3 |
+|---|---|---|
+| <img src="docs/layout/layer_cells_M1.png" width="260" alt="Cells and Metal1"> | <img src="docs/layout/layer_M2.png" width="260" alt="Metal2"> | <img src="docs/layout/layer_M3.png" width="260" alt="Metal3"> |
+| **Metal4** | **Vias** |  |
+| <img src="docs/layout/layer_M4.png" width="260" alt="Metal4"> | <img src="docs/layout/vias.png" width="260" alt="Vias"> |  |
+
+Metal4 is the top metal in this layout. The cells image includes the local interconnect. The vias image shows Via1 to Via3 together, each drawn up
+to 0.31 µm wider per side, because a via is too small to see at this scale.
+
+### Power network
+
+VPWR red, VGND blue. The Metal4 straps run vertically and feed the Metal1 rails of the cell rows through via stacks.
+
+<p align="center"><img src="docs/layout/power.png" width="640" alt="Power network"></p>
+
+The images are made with [`docs/layout/render_layout.py`](docs/layout/render_layout.py) (KLayout).
+
 ## Repository layout
 
 ```
