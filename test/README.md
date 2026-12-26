@@ -1,40 +1,22 @@
-# TinyTapestaton CI Test Flow
+# Tests
 
-This project uses an automating testing flow powered by [cocotb](https://docs.cocotb.org/en/stable/) to drive the modules and check their outputs.
-
-See below to get started or for more information, check the [website](https://tinytapeout.com/hdl/testing/).
-
-## Writing Unit Tests
-
-1. Copy the test teamplate folder nito the unit folder
-2. Edit the filenames, and module names to fit the module you are testing
-3. Populate the wrapper
-4. Write your tests in the python module.
-
-## How to run
-
-To run the RTL Top level tests simulation:
+[cocotb](https://docs.cocotb.org/en/stable/) tests on Icarus Verilog **12 or earlier** (version 13 rejects a signal used above its declaration). `top/` tests the whole chip, and `unit/` has one directory per module.
 
 ```sh
-make -B 
+pip install -r requirements.txt
+make                                      # the whole chip, then every unit
+make TESTBENCH=ppu                        # one unit: apu, collector, ppu, receiver, sync
+make TESTBENCH=top                        # the whole chip only
+./run_tests sim                           # the same, through the runner script
+./run_tests regress -runs 5 -width 4      # repeated random runs in parallel
 ```
 
-To run the RTL Unit test simulation:
+Each test writes its log to `<its directory>/sim/latest.log`. Start tests from this directory: the units take their settings from this Makefile.
 
-```sh
-make -B UNIT=yes
-```
-To run gatelevel simulation, first harden your project and copy `../runs/wokwi/results/final/verilog/gl/{your_module_name}.v` to `gate_level_netlist.v`.
+## Add a unit test
 
-Then run:
+`./create_test -h` shows how to make one for a new module. It creates a directory in `unit/` with a wrapper and a Python file. Fill those in, and `make` finds the test by itself.
 
-```sh
-make -B GATES=yes
-```
+## Test the finished layout
 
-## How to view the VCD file
-
-```sh
-gtkwave tb.vcd tb.gtkw
-```
-Or ... open the file in the Surfer VSCode Extension.
+Harden the project, copy its gate-level netlist here as `gate_level_netlist.v`, and run `make GATES=yes`. The `gds` workflow does this automatically.

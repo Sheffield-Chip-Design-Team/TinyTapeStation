@@ -1,21 +1,68 @@
-![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/simulation/badge.svg)
+# TinyTapeStation
 
-# The Tiny Tapestation
+[![Tests](../../actions/workflows/test.yaml/badge.svg)](../../actions/workflows/test.yaml) [![Layout](../../actions/workflows/gds.yaml/badge.svg)](../../actions/workflows/gds.yaml) [![Datasheet](../../actions/workflows/docs.yaml/badge.svg)](../../actions/workflows/docs.yaml) [![Simulation](../../actions/workflows/simulation.yml/badge.svg)](../../actions/workflows/simulation.yml)
 
-A retro games console on a chip: a [Tiny Tapeout](https://tinytapeout.com) project by
-SHaRC, the University of Sheffield's chip design team. It plays one game, *Gnome Knight*:
-defeat the serpentine dragon terrorising your village with your trusty sword (A button),
-dodge its attacks (D-pad), and protect the village's sheep.
+**A retro games console on a chip, designed by students and running on real silicon.** There is no processor, no memory chip and no software: every pixel, sound and dragon is logic.
 
-The chip reads a SNES gamepad (through the Tiny Tapeout gamepad PMOD) or an NES controller,
-draws the game on a VGA monitor at 640x480, and plays sound effects through a PWM audio
-output. It runs at 25 MHz in 2x2 tiles of the Tiny Tapeout SKY130 shuttle (`ttsky25b`).
+<p align="center"><img src="docs/images/silicon.jpg" width="640" alt="The game Gnome Knight on a monitor, driven by the TinyTapeStation chip on a Tiny Tapeout demo board with a SNES controller"></p>
 
-- **Play it in the browser:** the [VGA Playground](https://vga-playground.com) runs the whole
-  chip ([simulation/](simulation/README.md)).
-- **How it works:** [docs/architecture.md](docs/architecture.md): the modules, the data
-  flow, the pinout.
-- **Datasheet:** [docs/info.md](docs/info.md) (used by Tiny Tapeout).
+It plays one game, *Gnome Knight*. A dragon is terrorising your village. Dodge it with the D-pad, hit it with your sword (A), and protect the sheep: each one the dragon eats makes it longer.
+
+**[Tiny Tapeout page](https://tinytapeout.com/chips/ttsky25b/tt_um_enjimneering_tts_top)** · **[Datasheet](docs/info.md)** · **[Architecture](docs/architecture.md)** · **[Bring-up plan](docs/bringup.md)** · **[Manufactured version](../../releases/tag/ttsky25b-tapeout)** · **[SHaRC website](https://sheffield-chip-design-team.github.io/SHaRC/projects.html)**
+
+## At a glance
+
+| | |
+|---|---|
+| Made on | Tiny Tapeout SKY 25b, project 974, SkyWater 130 nm |
+| Status | **Working in silicon** (VGA and SNES controller, September 2026). NES port and sound: [not yet recorded](docs/bringup.md#results) |
+| Size | 2x2 tiles, 334.88 × 225.76 µm |
+| Logic | 4,578 standard cells, 628 of them flip-flops, joined by 79 mm of wire |
+| Clock | 25 MHz, with 24.8 ns of each 40 ns cycle to spare at the slowest corner |
+| Video | 640x480 at 60 Hz, up to 15 sprites, drawn as the beam moves: there is no frame buffer |
+| Sound | Three voices (saw, noise, square) mixed to one PWM pin |
+| Controllers | SNES through the Gamepad Pmod, or NES by wire |
+
+## Play it
+
+- **In your browser:** build one file and paste it into the [VGA Playground](https://vga-playground.com). It simulates the whole chip ([how](simulation/README.md)).
+- **On the chip:** a demo board with a TTSKY25b chip, a [Tiny VGA Pmod](https://github.com/mole99/tiny-vga) and a [Gamepad Pmod](https://github.com/psychogenic/gamepad-pmod). Follow the [bring-up plan](docs/bringup.md).
+- **On an FPGA:** `make -C fpga/nexys-a7 bit` for a Digilent Nexys A7 ([connections](fpga/nexys-a7/README.md)).
+
+## How it works
+
+```mermaid
+flowchart LR
+  PAD[SNES or NES pad] --> P[Player and sword] --> C{Collision<br>detector}
+  RND[Random numbers] --> S[Sheep] --> C
+  P & S -- target --> D[Dragon] --> C
+  C --> A[Audio unit] --> SPK[PWM sound]
+  C --> L[Hearts] --> G
+  P & S & D --> G[Picture unit] --> VGA[VGA monitor]
+```
+
+The game moves one step per video frame. While the beam is off the bottom of the screen, the chip samples the controller, moves the player and the dragon, and works out who hit whom. While the beam is on the screen, the picture unit decides each pixel's colour just in time. When the third heart goes, the chip resets itself and the game starts again.
+
+The full module list is in [docs/architecture.md](docs/architecture.md).
+
+## Pins
+
+| Pin | Signal | Pin | Signal |
+|---|---|---|---|
+| `ui[0]` | NES data | `uo[0]` `uo[4]` | Red, high and low bit |
+| `ui[4]` | Gamepad Pmod latch | `uo[1]` `uo[5]` | Green, high and low bit |
+| `ui[5]` | Gamepad Pmod clock | `uo[2]` `uo[6]` | Blue, high and low bit |
+| `ui[6]` | Gamepad Pmod data | `uo[3]` | Vertical sync |
+| `uio[1]` | NES clock (output) | `uo[7]` | Horizontal sync |
+| `uio[2]` | NES latch (output) | `uio[7]` | PWM sound (output) |
+
+The VGA, Gamepad and Audio Pmods all plug straight into the demo board. Controllers must run from 3.3 V: the inputs are not 5 V tolerant.
+
+## Good to know
+
+- The first frame after a reset is black, and a short sound with a flash of the sword right after reset is normal.
+- The SNES pad wins when both controllers are connected.
+- Readings with three or more SNES buttons held are ignored, on purpose: the last good reading stays.
 
 ## Layout
 
@@ -49,71 +96,37 @@ src/                    the chip's RTL: exactly the files info.yaml lists (sourc
   tt_um_Enjimneering_TTS.v   top module tt_um_enjimneering_tts_top
   config.json                LibreLane hardening configuration
 info.yaml               Tiny Tapeout project description: top module, sources, tiles, pinout
-test/                   cocotb tests on Icarus Verilog
-  top/                       the whole chip
-  unit/<module>/             one directory per unit test (apu, collector, ppu, receiver, sync)
-  Makefile, run_tests        run them; create_test makes a new one
-scripts/                Python helpers
-  buildsim.py                builds the VGA Playground file from info.yaml
-  regress.py, instantiate.py, parse.py, setup_test.py    used by test/run_tests and create_test
+test/                   cocotb tests on Icarus Verilog: the whole chip, and one per unit
+scripts/                builds the VGA Playground file; helpers for test/run_tests
 simulation/             the generated VGA Playground file (not committed; see its README)
 fpga/nexys-a7/          the chip on a Digilent Nexys A7 board (Vivado)
-docs/                   the datasheet and the architecture notes
+docs/                   datasheet, architecture notes, bring-up plan, layout images
 .github/workflows/      gds (harden, precheck, gate-level test, viewer), docs, test, simulation
 ```
 
-## Testing
+## Run the tests
 
-Needs Icarus Verilog and Python 3.11+:
+You need Python 3.11 or later and Icarus Verilog **12 or earlier**; version 13 rejects a signal used above its declaration, which this RTL does.
 
 ```bash
-sudo apt-get install -y iverilog
 pip install -r test/requirements.txt
-
 cd test
-make                        # every test: top level, then each unit
-./run_tests sim             # the same through the runner script
-./run_tests regress -runs 5 -width 4      # repeated randomised runs in parallel
-./create_test -h            # set up a cocotb test for a new module
+make                        # everything: the whole chip, then each unit
+make TESTBENCH=ppu          # one unit: apu, collector, ppu, receiver, sync (or top)
 ```
 
-Each test writes its log to `test/<dir>/sim/latest.log`. The `test` workflow runs them on
-every push.
-
-## The VGA Playground
-
-```bash
-pip install pyyaml
-python3 scripts/buildsim.py     # -> simulation/VGA_playground.v
-```
-
-Paste the file into [vga-playground.com](https://vga-playground.com). The `simulation`
-workflow builds the same file on every push to `main` (artifact `VGA_playground`).
-
-## FPGA
-
-`fpga/nexys-a7/` runs the same RTL on a Nexys A7: `make -C fpga/nexys-a7 bit` with Vivado
-on `PATH`. See [its README](fpga/nexys-a7/README.md) for the connections.
-
-## Tiny Tapeout
-
-Every push runs the Tiny Tapeout GDS action (hardening with LibreLane, precheck,
-gate-level test and the layout viewer on GitHub Pages) and builds the datasheet.
+More options are in [test/README.md](test/README.md). To build the VGA Playground file: `pip install pyyaml`, then `python3 scripts/buildsim.py`.
 
 ## Credits
 
-James Ashie Kotey, Bowen Shi, Kwashie Andoh, Anubhav Avinash, Abdulatif Babli, Rupert
-Bowen, K Arjunan and Cameron Brizland, with the SHaRC team.
+James Ashie Kotey, Bowen Shi, Kwashie Andoh, Anubhav Avinash, Abdulatif Babli, Rupert Bowen, K Arjunan and Cameron Brizland, with the SHaRC team. Funded by RS Components.
 
-The project began in 2024 in
-[Sheffield-TTX](https://github.com/Sheffield-Chip-Design-Team/Sheffield-TTX) (Tiny Tapeout
-10). This repository restarted it in November 2025 for the SKY25b shuttle; its RTL
-supersedes Sheffield-TTX's.
+The project began in 2024 as [Sheffield-TTX](https://github.com/Sheffield-Chip-Design-Team/Sheffield-TTX) (Tiny Tapeout 10). This repository restarted it in November 2025 for the SKY 25b shuttle, and its RTL supersedes the earlier version.
 
-## License
+## Use it
 
-[Apache-2.0](LICENSE).
+Licensed under [Apache-2.0](LICENSE): free to use, change and build on, commercially too. Keep the licence and copyright notices, **credit SHaRC, and tell us what you made** on [LinkedIn](https://www.linkedin.com/company/sharc-sheffield/) or [Instagram](https://www.instagram.com/sharc_sheffield/). We would love to see it.
 
 ---
 
-Part of **[SHaRC](https://sheffield-chip-design-team.github.io/SHaRC/)**, the University of Sheffield's student-led chip design group.
+Part of **[SHaRC](https://sheffield-chip-design-team.github.io/SHaRC/)** (Sheffield Hardware and Reconfigurable Computing), the University of Sheffield's student-led chip design group. Made with [Tiny Tapeout](https://tinytapeout.com). · [Website](https://sheffield-chip-design-team.github.io/SHaRC/) · [LinkedIn](https://www.linkedin.com/company/sharc-sheffield/) · [Instagram](https://www.instagram.com/sharc_sheffield/)
