@@ -1,4 +1,9 @@
-# TinyTapeStation
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo/tinytapestation-dark.svg">
+    <img src="docs/logo/tinytapestation-light.svg" width="607" alt="TinyTapeStation">
+  </picture>
+</h1>
 
 [![Tests](../../actions/workflows/test.yaml/badge.svg)](../../actions/workflows/test.yaml) [![Layout](../../actions/workflows/gds.yaml/badge.svg)](../../actions/workflows/gds.yaml) [![Datasheet](../../actions/workflows/docs.yaml/badge.svg)](../../actions/workflows/docs.yaml) [![Simulation](../../actions/workflows/simulation.yml/badge.svg)](../../actions/workflows/simulation.yml)
 
@@ -87,7 +92,7 @@ VPWR red, VGND blue. The Metal4 straps run vertically and feed the Metal1 rails 
 
 <p align="center"><img src="docs/layout/power.png" width="640" alt="Power network"></p>
 
-The images are made with [`docs/layout/render_layout.py`](docs/layout/render_layout.py) (KLayout), with the SHaRC logo added in the corner afterwards.
+The images are made with [`docs/layout/render_layout.py`](docs/layout/render_layout.py) (KLayout), with the project's logo added in the corner afterwards.
 
 ## Repository layout
 
